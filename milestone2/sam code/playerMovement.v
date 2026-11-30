@@ -103,48 +103,48 @@ module playerMove(
 					next_y <= p1_y;
 			
 					if (w_held) begin
-						next_y <= p1_y - 16;
-						p1_facing <= UP;
+						if (p1_facing == UP) next_y <= p1_y - 16;
+						else p1_facing <= UP;						
 					end 
 					
 					else if (s_held) begin
-						next_y <= p1_y + 16;
-						p1_facing <= DOWN;
+					   if (p1_facing == DOWN) next_y <= p1_y + 16;
+						else p1_facing <= DOWN;
 					end
 					
 					else if (d_held) begin
-						next_x <= p1_x + 16;
-						p1_facing <= RIGHT;
+					   if (p1_facing == RIGHT) next_x <= p1_x + 16;
+						else p1_facing <= RIGHT;
 					end
 					
 					else if (a_held) begin
-						next_x <= p1_x - 16;
-						p1_facing <= LEFT;
-					end
+						if (p1_facing == LEFT) next_x <= p1_x - 16;
+						else p1_facing <= LEFT;
+					end 
 				end
 				else if (curPlayer == 1'b1) begin 
 					next_x <= p2_x;
 					next_y <= p2_y;
-				
+					
 					if (up_held) begin
-						next_y <= p2_y - 16;
-						p2_facing <= UP;
+						if (p2_facing == UP) next_y <= p2_y - 16;
+						else p2_facing <= UP;						
 					end 
 					
 					else if (down_held) begin
-						next_y <= p2_y + 16;
-						p2_facing <= DOWN;
+					   if (p2_facing == DOWN) next_y <= p2_y + 16;
+						else p2_facing <= DOWN;
 					end
-					
+			
 					else if (right_held) begin
-						next_x <= p2_x + 16;
-						p2_facing <= RIGHT;
+					   if (p2_facing == RIGHT) next_x <= p2_x + 16;
+						else p2_facing <= RIGHT;
 					end
 					
 					else if (left_held) begin
-						next_x <= p2_x - 16;
-						p2_facing <= LEFT;
-					end
+						if (p2_facing == LEFT) next_x <= p2_x - 16;
+						else p2_facing <= LEFT;
+					end 
 				end
 			end
 			CHECK: 
