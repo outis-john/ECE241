@@ -6,7 +6,7 @@ module gameLogic(
 	PS2_CLK,
 	PS2_DAT,
 	// outputs
-	tick,
+	game_tick, // changed, used to be tick
 	LEDR,
 	p1_x, 
 	p1_y,
@@ -19,24 +19,28 @@ module gameLogic(
 	b1_active, b2_active,
 	b1_dir, b2_dir,   
 	p1_t_alive, p2_t_alive,
-	HEX0, HEX5,
+	HEX1, HEX0, // changed
+	HEX5, HEX4, // changed
 	HEX3, HEX2, // new
-	game_state, winner // new
+	game_state, winner, // new
+	p1_tX, p1_tY, p2_tX, p2_tY // new
 );
 
+// inputs, outputs, wires, regs
 
+// general
 	input CLOCK_50;
 	input [3:0] KEY;
-	
 	inout PS2_CLK;
 	inout PS2_DAT;
 	
 	output reg [9:0] LEDR;
-	
-	output [6:0] HEX5, HEX3, HEX2, HEX0;
+	output [6:0] HEX5, HEX4, HEX3, HEX2, HEX1, HEX0;
 	wire reset = ~KEY[0];
 	
-// playerMove FSM outputs
+	
+// Player states
+	// playerMove FSM outputs
 	output [8:0] p1_x, p2_x;
 	output [7:0] p1_y, p2_y; 
 	output [1:0] p1_facing, p2_facing; 
@@ -44,8 +48,17 @@ module gameLogic(
 	wire [7:0] pnext_y;
 	wire done; // high when player FSM done running
 	
+	//player score
+	wire [6:0] p1_score;
+	wire [6:0] p2_score;
 	
-// bulletMove FSM outputs
+	//player_health
+	wire [1:0] p1_health;
+	wire [1:0] p2_health;
+
+	
+// Bullet states
+	// bulletMove FSM outputs
 	output [8:0] b1_x, b2_x;	
 	output [7:0] b1_y, b2_y;
 	output [1:0] b1_dir, b2_dir;
@@ -53,67 +66,70 @@ module gameLogic(
 	wire [7:0] bnext_y;
 	output b1_active, b2_active;
 	wire busy; // high when bullet FSM is running
+		
+	// bullet hit states
+	wire b1_hit_T, b2_hit_T; // bullet hits target
+	wire b1_hit_P, b2_hit_P; // bullet hits player
+	wire b1_hit = b1_hit_T | b1_hit_P;
+	wire b2_hit = b2_hit_T | b2_hit_P;
 	
+
+// Target states
+	// initial positions
+	wire [8:0] initial_p1_t1_x = 9'd96;
+	wire [7:0] initial_p1_t1_y = 8'd112;
+	wire [8:0] initial_p1_t2_x = 9'd256;
+	wire [7:0] initial_p1_t2_y = 8'd64;
+	wire [8:0] initial_p2_t1_x = 9'd208;
+	wire [7:0] initial_p2_t1_y = 8'd112;
+	wire [8:0] initial_p2_t2_x = 9'd48;
+	wire [7:0] initial_p2_t2_y = 8'd160;
 	
-// target hitDetect output and wires
-	wire [8:0] p1_t1_x = 9'd96;
-	wire [7:0] p1_t1_y = 8'd112;
-	wire [8:0] p1_t2_x = 9'd256;
-	wire [7:0] p1_t2_y = 8'd64;
-	wire [8:0] p2_t1_x = 9'd208;
-	wire [7:0] p2_t1_y = 8'd112;
-	wire [8:0] p2_t2_x = 9'd48;
-	wire [7:0] p2_t2_y = 8'd160;
+	// target positions
+	wire [8:0] p1_t1_x, p1_t2_x, p2_t1_x, p2_t2_x;
+	wire [7:0] p1_t1_y, p1_t2_y, p2_t1_y, p2_t2_y;
 	
-	//concatenated target positions
-	wire [17:0] p1_tX = {p1_t2_x, p1_t1_x};
-	wire [15:0] p1_tY = {p1_t2_y, p1_t1_y};
-	wire [17:0] p2_tX = {p2_t2_x, p2_t1_x};
-	wire [15:0] p2_tY = {p2_t2_y, p2_t1_y};
+	// concatenated target positions
+	output [17:0] p1_tX, p2_tX;
+	output [15:0] p1_tY, p2_tY; 
+	assign p1_tX = {p1_t2_x, p1_t1_x};
+	assign p1_tY = {p1_t2_y, p1_t1_y};
+	assign p2_tX = {p2_t2_x, p2_t1_x};
+	assign p2_tY = {p2_t2_y, p2_t1_y};
 	
-	//alive state of targets
+	// target alive flag
 	output [1:0] p1_t_alive;
 	output [1:0] p2_t_alive;
-	wire b1_hit_T, b2_hit_T;
 	
-// playerHit outputs
-	wire b1_hit_P, b2_hit_P;
+	// target respawn flag
+	wire [1:0] p1_t_respawn;
+	wire [1:0] p2_t_respawn;
 	
-// gameState FSM wires and outputs
+	
+// gameState wires and outputs
 	output [1:0] game_state;
 	output [1:0] winner;
 	wire game_active;
 	wire game_reset;
 
 	
-// additional wires/outputs
+// Module Instantiation
 	
-	//player scores
-	wire [2:0] p1_score;
-	wire [2:0] p2_score;
 	
-	//player_health
-	wire [1:0] p1_health;
-	wire [1:0] p2_health;
-	
-	// bullet hit states
-	wire b1_hit = b1_hit_T | b1_hit_P;
-	wire b2_hit = b2_hit_T | b2_hit_P;
-	
-// game tick (8 Hz)
-	wire game_tick;
-	output tick;
-	assign tick = game_tick & game_active;
+// Game tick (8hz)
+	wire tick; // 8 Hz tick
+	output game_tick;
+	assign game_tick = tick & game_active;
 	gameTick tick0 (
 		.clear (game_reset), 
 		.CLOCK_50 (CLOCK_50), 
-		.T (game_tick)
+		.T (tick)
 	);
+	
 	
 // game timer (60 seconds)
 	wire timer_done;
 	wire [5:0] timer;
-	
 	gameClock clock0 (
 		.clear (game_reset), 
 		.enable (game_active), 
@@ -122,7 +138,6 @@ module gameLogic(
 		.timer_done (timer_done)
 	);
 
-	
 	
 // PS2 Key decoder
 	wire w_held, a_held, s_held, d_held;
@@ -153,18 +168,17 @@ module gameLogic(
 // ROM
 	wire [1:0] rom_isWall;
 	reg [8:0] pixel_adr;
-	
 	always @ (*) begin
 		if (busy) pixel_adr = {bnext_y[7:4], bnext_x[8:4]};
 		else      pixel_adr = {pnext_y[7:4], pnext_x[8:4]};
 	end
-	
 	maze_rom rom0 (.address(pixel_adr), .clock (CLOCK_50), .q (rom_isWall));
+	
 	
 // playerMove FSM	
 	playerMove M0 (
 	.CLOCK_50 (CLOCK_50),
-	.tick (tick),
+	.tick (game_tick),
 	.reset (game_reset),
 	.rom_isWall (rom_isWall),
    .w_held (w_held), 
@@ -215,6 +229,67 @@ module gameLogic(
 		.b1_dir (b1_dir), 
 		.b2_dir (b2_dir)
 	);
+	
+	
+// LFSR
+	reg [15:0] LFSR = 16'hE241; // seed
+	always @ (posedge CLOCK_50) begin
+		LFSR <= {LFSR[14:0], LFSR[15] ^ LFSR[13] ^ LFSR[12] ^ LFSR[10]};
+	end
+	
+	
+// targetSpawner FSMs
+	targetSpawner p1_t1 (
+		.CLOCK_50 (CLOCK_50),
+		.reset (game_reset),
+		.tick (game_tick),
+		.target_alive (p1_t_alive[0]),
+		.spawn_index (LFSR[3:0]), //
+		.initial_x (initial_p1_t1_x), //
+		.initial_y (initial_p1_t1_y), //
+		.target_x (p1_t1_x), //
+		.target_y (p1_t1_y), //
+		.target_respawned (p1_t_respawn[0])
+	);
+	
+	targetSpawner p1_t2 (
+		.CLOCK_50 (CLOCK_50),
+		.reset (game_reset),
+		.tick (game_tick),
+		.target_alive (p1_t_alive[1]),
+		.spawn_index (LFSR[7:4]), //
+		.initial_x (initial_p1_t2_x), //
+		.initial_y (initial_p1_t2_y), //
+		.target_x (p1_t2_x), //
+		.target_y (p1_t2_y), //
+		.target_respawned (p1_t_respawn[1])
+	);
+	
+	targetSpawner p2_t1 (
+		.CLOCK_50 (CLOCK_50),
+		.reset (game_reset),
+		.tick (game_tick),
+		.target_alive (p2_t_alive[0]),
+		.spawn_index (LFSR[11:8]), //
+		.initial_x (initial_p2_t1_x), //
+		.initial_y (initial_p2_t1_y), //
+		.target_x (p2_t1_x), //
+		.target_y (p2_t1_y), //
+		.target_respawned (p2_t_respawn[0])
+	);
+	
+	targetSpawner p2_t2 (
+		.CLOCK_50 (CLOCK_50),
+		.reset (game_reset),
+		.tick (game_tick),
+		.target_alive (p2_t_alive[1]),
+		.spawn_index (LFSR[15:12]), //
+		.initial_x (initial_p2_t2_x), //
+		.initial_y (initial_p2_t2_y), //
+		.target_x (p2_t2_x), //
+		.target_y (p2_t2_y), //
+		.target_respawned (p2_t_respawn[1])
+	);
 
 
 // collision and scoring for bullets and targets
@@ -236,7 +311,9 @@ module gameLogic(
 		.p1_score (p1_score), 
 		.p2_score (p2_score),
 		.b1_hit (b1_hit_T), 
-		.b2_hit (b2_hit_T)	
+		.b2_hit (b2_hit_T),
+		.p1_t_respawn (p1_t_respawn),
+		.p2_t_respawn (p2_t_respawn)
 	);
 	
 // playerHit FSM
@@ -277,9 +354,11 @@ module gameLogic(
 		.game_active (game_active),
 		.game_reset (game_reset)
 	);
+	
+// Display
 
 	
-// health on LEDR
+// health on LEDR[9-7] and [2-0]
 	always @ (*) begin
 	   LEDR = 10'd0;
 		if (game_state != 2'b00) begin
@@ -299,12 +378,22 @@ module gameLogic(
 	end
 
 
-// scoring on HEX5, HEX0
-	wire [6:0] seg5, seg0;
-	char_7seg_BCD D0 ({1'b0, p1_score}, seg5);
-	char_7seg_BCD D1 ({1'b0, p2_score}, seg0);
+// scoring on HEX5, HEX4, HEX1, HEX0
+	wire [3:0] p1_score_tens = p1_score / 10;
+	wire [3:0] p1_score_ones = p1_score % 10;
+	
+	wire [3:0] p2_score_tens = p2_score / 10;
+	wire [3:0] p2_score_ones = p2_score % 10;
+	
+	wire [6:0] seg5, seg4, seg1, seg0;
+	char_7seg_BCD D5 (p1_score_tens, seg5);
+	char_7seg_BCD D4 (p1_score_ones, seg4);
+	char_7seg_BCD D1 (p2_score_tens, seg1);
+	char_7seg_BCD D0 (p2_score_ones, seg0);
 	
 	assign HEX5 = (game_state != 2'b00) ? seg5:7'h7f;
+	assign HEX4 = (game_state != 2'b00) ? seg4:7'h7f;
+	assign HEX1 = (game_state != 2'b00) ? seg1:7'h7f;
 	assign HEX0 = (game_state != 2'b00) ? seg0:7'h7f;
 	
 // game timer on HEX3, HEX2
@@ -315,7 +404,6 @@ module gameLogic(
 	char_7seg_BCD D2 (ones, seg2);
 	assign HEX3 = (game_state != 2'b00) ? seg3:7'h7f;
 	assign HEX2 = (game_state != 2'b00) ? seg2:7'h7f;
-	
 	
 endmodule
 
