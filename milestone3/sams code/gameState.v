@@ -18,7 +18,7 @@ module gameState(
 	input CLOCK_50, reset;
 	input space_held, enter_held;
 	input timer_done;
-	input [2:0] p1_score, p2_score;
+	input [6:0] p1_score, p2_score;
 	input [1:0] p1_health, p2_health;
 	wire p1_dead = (p1_health == 2'b0);
 	wire p2_dead = (p2_health == 2'b0);
