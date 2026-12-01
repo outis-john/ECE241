@@ -7,6 +7,10 @@ module hitDetect(
 	p1_tX, p1_tY,
 	p2_tX, p2_tY,
 	
+	// target respawn flags
+	p1_t_respawn,
+	p2_t_respawn,
+	
 	// bullet states
 	b1_x, b1_y,
 	b2_x, b2_y,
@@ -32,6 +36,10 @@ module hitDetect(
 	input [17:0] p2_tX;
 	input [15:0] p2_tY;
 	
+	// target respawn flag
+	input [1:0] p1_t_respawn;
+	input [1:0] p2_t_respawn;
+	
 	// bullet states
 	input [8:0] b1_x, b2_x;
    input [7:0] b1_y, b2_y;
@@ -40,8 +48,12 @@ module hitDetect(
 
 	output reg [1:0] p1_t_alive;
 	output reg [1:0] p2_t_alive;
-	output reg [2:0] p1_score;
-	output reg [2:0] p2_score;
+	
+	// scoring
+	output reg [6:0] p1_score;
+	output reg [6:0] p2_score;
+	parameter START_SCORE = 7'd5;
+	
 	
 	// bullet collision with targets register
 	// 2 bullets * 4 targets = 8 collision values
@@ -74,31 +86,31 @@ module hitDetect(
 		if (reset) begin
 			p1_t_alive <= 2'b11;
 			p2_t_alive <= 2'b11;
-			p1_score <= 3'd5;
-			p2_score <= 3'd5;
+			p1_score <= START_SCORE;
+			p2_score <= START_SCORE;
 		end
 		else begin
 			// update target alive flag	
-			p1_t_alive[0] <= p1_t_alive[0] & ~(b1_hit_p1t[0] | b2_hit_p1t[0]);
-			p1_t_alive[1] <= p1_t_alive[1] & ~(b1_hit_p1t[1] | b2_hit_p1t[1]);
+			p1_t_alive[0] <= (p1_t_alive[0] & ~(b1_hit_p1t[0] | b2_hit_p1t[0])) | p1_t_respawn[0];
+			p1_t_alive[1] <= (p1_t_alive[1] & ~(b1_hit_p1t[1] | b2_hit_p1t[1])) | p1_t_respawn[1];
 			
-			p2_t_alive[0] <= p2_t_alive[0] & ~(b1_hit_p2t[0] | b2_hit_p2t[0]);
-			p2_t_alive[1] <= p2_t_alive[1] & ~(b1_hit_p2t[1] | b2_hit_p2t[1]);
+			p2_t_alive[0] <= (p2_t_alive[0] & ~(b1_hit_p2t[0] | b2_hit_p2t[0])) | p2_t_respawn[0];
+			p2_t_alive[1] <= (p2_t_alive[1] & ~(b1_hit_p2t[1] | b2_hit_p2t[1])) | p2_t_respawn[1];
 			
 			// player 1 score
 			if (b1_hit_p1t[0] | b1_hit_p1t[1]) begin
-				p1_score <= p1_score + 1;
+				if (p1_score != 7'd99) p1_score <= p1_score + 1;
 			end
 			else if (b1_hit_p2t[0] | b1_hit_p2t[1]) begin
-				p1_score <= p1_score - 1;
+				if (p1_score != 7'd0) p1_score <= p1_score - 1;
 			end
 			// player 2 score
 			if (b2_hit_p1t[0] | b2_hit_p1t[1]) begin
-				p2_score <= p2_score - 1;
+				if (p2_score != 7'd0) p2_score <= p2_score - 1;
 			end
 				
 			else if (b2_hit_p2t[0] | b2_hit_p2t[1]) begin
-				p2_score <= p2_score + 1;
+				if (p2_score != 7'd99) p2_score <= p2_score + 1;
 			end
 		end
 	end	
