@@ -244,7 +244,7 @@ module gameLogic(
 		.reset (game_reset),
 		.tick (game_tick),
 		.target_alive (p1_t_alive[0]),
-		.spawn_index (LFSR[3:0]), //
+		.spawn_index ({LFSR[3:2], 2'd0}), //
 		.initial_x (initial_p1_t1_x), //
 		.initial_y (initial_p1_t1_y), //
 		.target_x (p1_t1_x), //
@@ -257,7 +257,7 @@ module gameLogic(
 		.reset (game_reset),
 		.tick (game_tick),
 		.target_alive (p1_t_alive[1]),
-		.spawn_index (LFSR[7:4]), //
+		.spawn_index ({LFSR[7:6], 2'd1}), //
 		.initial_x (initial_p1_t2_x), //
 		.initial_y (initial_p1_t2_y), //
 		.target_x (p1_t2_x), //
@@ -270,7 +270,7 @@ module gameLogic(
 		.reset (game_reset),
 		.tick (game_tick),
 		.target_alive (p2_t_alive[0]),
-		.spawn_index (LFSR[11:8]), //
+		.spawn_index ({LFSR[11:10], 2'd2}), //
 		.initial_x (initial_p2_t1_x), //
 		.initial_y (initial_p2_t1_y), //
 		.target_x (p2_t1_x), //
@@ -283,7 +283,7 @@ module gameLogic(
 		.reset (game_reset),
 		.tick (game_tick),
 		.target_alive (p2_t_alive[1]),
-		.spawn_index (LFSR[15:12]), //
+		.spawn_index ({LFSR[15:14], 2'd3}), //
 		.initial_x (initial_p2_t2_x), //
 		.initial_y (initial_p2_t2_y), //
 		.target_x (p2_t2_x), //
