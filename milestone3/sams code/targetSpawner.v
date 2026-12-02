@@ -76,7 +76,7 @@ module targetSpawner (
 	always @ (posedge CLOCK_50) begin
 		if (reset) begin
 			y_Q <= ALIVE;
-			count <= 5'd23;
+			count <= 5'd15;
 			target_x <= initial_x;
 			target_y <= initial_y;
 		end
@@ -85,7 +85,7 @@ module targetSpawner (
 			
 	   // outputs
 			case (y_Q)
-				ALIVE: count <= 5'd23;
+				ALIVE: count <= 5'd15;
 				WAIT: 
 				if (tick) begin
 					if (count == 5'd0) begin
